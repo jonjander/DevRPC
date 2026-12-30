@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>devrpc</AssemblyName>
+    <RootNamespace>DevRpc.Cli</RootNamespace>
+    <!-- dotnet tool: dotnet tool install -g DevRpc.Cli  →  devrpc mcp | devrpc logs -f | ... -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>devrpc</ToolCommandName>
+    <PackageId>DevRpc.Cli</PackageId>
+    <Description>DevRpc agent side: MCP server (devrpc mcp) that gives AI agents tools to invoke methods, read/write values, trace calls, read logs in real time and deploy patches on remote apps through a DevRpc CC server. Also a CLI for humans (devrpc logs -f, devrpc call ...).</Description>
+    <PackageTags>mcp;ai;agent;debugging;remote-debugging;deploy</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RollForward>Major</RollForward>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\DevRpc.Protocol\*.cs" Link="Protocol\%(Filename)%(Extension)" />
+    <None Include="PACKAGE.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DevRpc.IntegrationTests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,78 @@
+<Project>
+
+  <PropertyGroup>
+    <DevRpcEnabled Condition="'$(DevRpcEnabled)' == ''">true</DevRpcEnabled>
+    <DevRpcWeave Condition="'$(DevRpcWeave)' == ''">true</DevRpcWeave>
+    <!-- [DevRpc] and the DevRpcLog/DevRpcAgent methods are [Conditional("DEVRPC")]. -->
+    <DefineConstants Condition="'$(DevRpcEnabled)' == 'true'">$(DefineConstants);DEVRPC</DefineConstants>
+    <DevRpcWeaverPath Condition="'$(DevRpcWeaverPath)' == ''">$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'tools', 'weaver', 'DevRpc.Weaver.dll'))</DevRpcWeaverPath>
+    <_DevRpcDotnet Condition="'$(DOTNET_HOST_PATH)' != '' and Exists('$(DOTNET_HOST_PATH)')">$(DOTNET_HOST_PATH)</_DevRpcDotnet>
+    <_DevRpcDotnet Condition="'$(_DevRpcDotnet)' == ''">dotnet</_DevRpcDotnet>
+  </PropertyGroup>
+
+  <!-- obj/ paths are resolved when targets run: this file may be imported before IntermediateOutputPath is set. -->
+  <Target Name="_DevRpcPaths">
+    <PropertyGroup>
+      <_DevRpcWeaveStamp>$(IntermediateOutputPath)devrpc.weave.stamp</_DevRpcWeaveStamp>
+      <_DevRpcReferencesFile>$(IntermediateOutputPath)devrpc.references.txt</_DevRpcReferencesFile>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    The compiler output in obj/ is woven in place. When weaving is switched off (DevRpcWeave=false, dotnet watch),
+    a woven obj/ assembly must not be reused: the weave mode is a compile input, so changing it recompiles.
+  -->
+  <Target Name="_DevRpcWeaveMode" BeforeTargets="CoreCompile" Condition="'$(DevRpcEnabled)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_DevRpcWeaveMode>off</_DevRpcWeaveMode>
+      <_DevRpcWeaveMode Condition="'$(DevRpcWeave)' == 'true' and '$(DotNetWatchBuild)' != 'true' and '$(BuildingForLiveUnitTesting)' != 'true'">on</_DevRpcWeaveMode>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)devrpc.weave.mode" Lines="$(_DevRpcWeaveMode)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <CustomAdditionalCompileInputs Include="$(IntermediateOutputPath)devrpc.weave.mode" />
+      <FileWrites Include="$(IntermediateOutputPath)devrpc.weave.mode" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Weaves the compiled assembly in obj/ right after compilation, before it is copied to bin/.
+    Incremental: only runs when the compiler produced a new assembly. Skipped for IDE design-time
+    builds and dotnet watch (hot reload cannot patch woven methods).
+  -->
+  <Target Name="DevRpcWeave"
+          AfterTargets="CoreCompile"
+          DependsOnTargets="_DevRpcPaths"
+          Condition="'$(DevRpcEnabled)' == 'true' and '$(DevRpcWeave)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(DotNetWatchBuild)' != 'true' and '$(BuildingForLiveUnitTesting)' != 'true'"
+          Inputs="@(IntermediateAssembly);$(DevRpcWeaverPath)"
+          Outputs="$(_DevRpcWeaveStamp)">
+
+    <Error Condition="!Exists('$(DevRpcWeaverPath)')" Code="DRW902"
+           Text="DevRpc weaver not found at '$(DevRpcWeaverPath)'. Restore the DevRpc package again, or set &lt;DevRpcWeave&gt;false&lt;/DevRpcWeave&gt;." />
+
+    <!-- Exactly what the compiler saw (reference assemblies where available). -->
+    <ItemGroup>
+      <_DevRpcReference Include="@(ReferencePathWithRefAssemblies)" />
+      <_DevRpcReference Include="@(ReferencePath)" Condition="'@(ReferencePathWithRefAssemblies)' == ''" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_DevRpcReferencesFile)" Lines="@(_DevRpcReference->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+    <PropertyGroup>
+      <_DevRpcKeyFile Condition="'$(SignAssembly)' == 'true' and '$(KeyOriginatorFile)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(KeyOriginatorFile)'))</_DevRpcKeyFile>
+      <_DevRpcKeyFile Condition="'$(_DevRpcKeyFile)' == '' and '$(SignAssembly)' == 'true' and '$(AssemblyOriginatorKeyFile)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(AssemblyOriginatorKeyFile)'))</_DevRpcKeyFile>
+      <_DevRpcSignArgs></_DevRpcSignArgs>
+      <_DevRpcSignArgs Condition="'$(_DevRpcKeyFile)' != ''">--keyfile &quot;$(_DevRpcKeyFile)&quot;</_DevRpcSignArgs>
+      <_DevRpcSignArgs Condition="'$(DelaySign)' == 'true'">$(_DevRpcSignArgs) --delaysign</_DevRpcSignArgs>
+      <_DevRpcSignArgs Condition="'$(PublicSign)' == 'true'">$(_DevRpcSignArgs) --publicsign</_DevRpcSignArgs>
+    </PropertyGroup>
+
+    <Exec Command="&quot;$(_DevRpcDotnet)&quot; &quot;$(DevRpcWeaverPath)&quot; --assembly &quot;@(IntermediateAssembly->'%(FullPath)')&quot; --references &quot;$(_DevRpcReferencesFile)&quot; $(_DevRpcSignArgs)"
+          StandardOutputImportance="low"
+          EnvironmentVariables="DOTNET_CLI_TELEMETRY_OPTOUT=1;DOTNET_NOLOGO=1" />
+
+    <Touch Files="$(_DevRpcWeaveStamp)" AlwaysCreate="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_DevRpcWeaveStamp);$(_DevRpcReferencesFile)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

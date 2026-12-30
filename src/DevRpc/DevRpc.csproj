@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <AssemblyName>DevRpc</AssemblyName>
+    <RootNamespace>DevRpc</RootNamespace>
+    <PackageId>DevRpc</PackageId>
+    <Description>Remote debugging for AI agents. Mark methods, properties, fields and events with [DevRpc]; the app dials out to a DevRpc CC server where an agent can invoke methods, read/write values, trace calls, listen to events and read all logs in real time. Build-time weaving, zero startup code, inert unless DEVRPC_URL/DEVRPC_KEY are set.</Description>
+    <PackageTags>debugging;remote-debugging;rpc;agent;mcp;ai;logging;tracing;diagnostics</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsTrimmable>false</IsTrimmable>
+    <!-- NU5100: weaver dlls under tools/ are intentional. NU5128: build assets without lib for some TFMs is fine. -->
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\DevRpc.Protocol\*.cs" Link="Protocol\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="devrpc-host" />
+    <InternalsVisibleTo Include="DevRpc.Tests" />
+    <InternalsVisibleTo Include="DevRpc.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="build\DevRpc.props" Pack="true" PackagePath="build\;buildTransitive\" />
+    <None Include="build\DevRpc.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+    <None Include="PACKAGE.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+
+  <!-- The weaver ships inside the package (tools/weaver) and runs as its own process during the consumer's build. -->
+  <Target Name="_DevRpcPackWeaver" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_DevRpcWeaverPublishDir>$(MSBuildProjectDirectory)\obj\weaver-publish\$(Configuration)\</_DevRpcWeaverPublishDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_DevRpcWeaverPublishDir)" />
+    <MSBuild Projects="..\DevRpc.Weaver\DevRpc.Weaver.csproj" Targets="Restore;Publish" Properties="Configuration=$(Configuration);PublishDir=$(_DevRpcWeaverPublishDir);NoBuild=false" />
+    <ItemGroup>
+      <_DevRpcWeaverFile Include="$(_DevRpcWeaverPublishDir)**\*" Exclude="$(_DevRpcWeaverPublishDir)**\*.pdb" />
+      <None Include="@(_DevRpcWeaverFile)" Pack="true" PackagePath="tools\weaver\%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

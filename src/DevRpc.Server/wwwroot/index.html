@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevRpc</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f6fde'/%3E%3Cpath d='M4 4h4a4 4 0 0 1 0 8H4z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand">DevRpc <span class="muted" id="version"></span></div>
+    <div class="status"><span id="live" class="muted"></span> <button id="logout" class="link" hidden>Logga ut</button></div>
+  </header>
+
+  <main>
+    <section id="login" class="card narrow" hidden>
+      <h1>Logga in</h1>
+      <form id="login-form" autocomplete="on">
+        <input type="text" name="username" value="devrpc" autocomplete="username" class="visually-hidden" tabindex="-1" aria-hidden="true">
+        <label for="key">API-nyckel (agentnyckeln)</label>
+        <input id="key" name="password" type="password" autocomplete="current-password" spellcheck="false" required>
+        <label class="check"><input type="checkbox" id="remember"> Kom ihåg på den här datorn</label>
+        <button type="submit">Logga in</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="card">
+        <h2>Targets <span id="summary" class="muted"></span></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Namn</th><th>App (DevRpc i processen)</th><th>Sidecar (devrpc-host)</th><th>Senaste logg</th></tr>
+            </thead>
+            <tbody id="targets"></tbody>
+          </table>
+        </div>
+        <p id="empty" class="muted" hidden>Inga targets har anslutit ännu. En app med DevRpc-paketet (DEVRPC_URL/DEVRPC_KEY satta) eller devrpc-host dyker upp här när den ansluter.</p>
+      </div>
+
+      <div class="card">
+        <h2>Senaste händelser</h2>
+        <ol id="events" class="events"></ol>
+      </div>
+
+      <div class="card">
+        <h2>Nycklar</h2>
+        <dl class="keys">
+          <dt>API-nyckel (agent, full kontroll)</dt>
+          <dd><code class="secret" id="api-key">••••••••</code>
+            <button type="button" class="small" data-toggle="api-key">Visa</button>
+            <button type="button" class="small" data-copy="api-key">Kopiera</button>
+            <div class="hint">Till <code>devrpc login</code> / MCP-servern på din dator. Ge den aldrig till en målmaskin.</div></dd>
+          <dt>Targetnyckel (appar och devrpc-host)</dt>
+          <dd><code class="secret" id="target-key">••••••••</code>
+            <button type="button" class="small" data-toggle="target-key">Visa</button>
+            <button type="button" class="small" data-copy="target-key">Kopiera</button>
+            <div class="hint">Sätts som <code>DEVRPC_KEY</code> (eller <code>--key</code>) på målmaskiner. Kan bara ansluta och hämta patchar.</div></dd>
+          <dt>Namnbunden nyckel</dt>
+          <dd>
+            <form id="bound-form" class="inline">
+              <input id="bound-name" placeholder="target-namn, t.ex. plant-a" spellcheck="false" required>
+              <button type="submit" class="small">Skapa</button>
+            </form>
+            <div id="bound-result" hidden>
+              <code class="secret" id="bound-key"></code>
+              <button type="button" class="small" data-copy="bound-key">Kopiera</button>
+            </div>
+            <div class="hint">Fungerar bara för just det namnet: för maskiner du inte litar fullt på.</div>
+          </dd>
+          <dt>Server</dt>
+          <dd><code id="server-url"></code> <button type="button" class="small" data-copy="server-url">Kopiera</button></dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

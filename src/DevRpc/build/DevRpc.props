@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    DevRpc build switches (set in the project file or Directory.Build.props):
+
+      <DevRpcEnabled>false</DevRpcEnabled>   Compile DevRpc out completely: [DevRpc] attributes and
+                                             DevRpcLog/DevRpcAgent calls vanish, nothing is woven.
+                                             Typical: Condition="'$(Configuration)' == 'Release'".
+      <DevRpcWeave>false</DevRpcWeave>       Keep attributes but skip weaving (no call tracing, no
+                                             automatic instance tracking, no auto-start; call
+                                             DevRpcAgent.Start(...) and DevRpcAgent.Track(obj) yourself).
+  -->
+  <PropertyGroup>
+    <DevRpcEnabled Condition="'$(DevRpcEnabled)' == ''">true</DevRpcEnabled>
+    <DevRpcWeave Condition="'$(DevRpcWeave)' == ''">true</DevRpcWeave>
+  </PropertyGroup>
+</Project>

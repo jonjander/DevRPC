@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Version>1.1.0</Version>
+    <Authors>Jon Jander</Authors>
+    <Product>DevRpc</Product>
+    <Copyright>Copyright © 2026</Copyright>
+    <NoWarn>$(NoWarn);CS1591;NU1507</NoWarn>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <DevRpcRepoRoot>$(MSBuildThisFileDirectory)</DevRpcRepoRoot>
+  </PropertyGroup>
+</Project>

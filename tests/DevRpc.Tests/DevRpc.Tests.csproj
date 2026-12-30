@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Not woven itself, but DevRpcLog calls in tests must be compiled in. -->
+    <DefineConstants>$(DefineConstants);DEVRPC</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\DevRpc\DevRpc.csproj" />
+    <ProjectReference Include="..\DevRpc.WeaveSubject\DevRpc.WeaveSubject.csproj" />
+    <ProjectReference Include="..\..\src\DevRpc.Host\DevRpc.Host.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    Consume DevRpc from source inside this repository (samples and tests). Real consumers use the
+    NuGet package, which brings the same props/targets and ships the weaver under tools/weaver.
+  -->
+  <PropertyGroup>
+    <DevRpcWeaverPath>$(DevRpcRepoRoot)src\DevRpc.Weaver\bin\$(Configuration)\net8.0\DevRpc.Weaver.dll</DevRpcWeaverPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(DevRpcRepoRoot)src\DevRpc\DevRpc.csproj" />
+    <!-- Build-order only: the weaver must exist before DevRpcWeave runs. -->
+    <ProjectReference Include="$(DevRpcRepoRoot)src\DevRpc.Weaver\DevRpc.Weaver.csproj"
+                      ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework" />
+  </ItemGroup>
+
+  <Import Project="$(DevRpcRepoRoot)src\DevRpc\build\DevRpc.props" />
+  <Import Project="$(DevRpcRepoRoot)src\DevRpc\build\DevRpc.targets" />
+</Project>
